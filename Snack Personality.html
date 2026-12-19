@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Snack Personality 💗</title>
+<meta name="claude:search" content="An interactive snack quiz that discovers someone's favorite snacks across ten categories with Arabic snack names, then a bonus round and a cute results page with a personalized title. Pastel, mobile-first, like a personality quiz mixed with a snack discovery game.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Cairo:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff7ef;--card:#fff;--ink:#3b2f4a;--mute:#8a7d99;--lav:#d9c9f5;--pink:#ffc9dc;--peach:#ffdcc2;--acc:#b78ae8;--acc2:#ff8fb5;--sh:0 6px 20px rgba(150,110,200,.15);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#241c30;--card:#332844;--ink:#f6ecff;--mute:#b9a9cf;--lav:#5b4682;--pink:#7a3f5c;--peach:#6b4a3a;--sh:0 6px 20px rgba(0,0,0,.35)}}
+:root[data-theme="dark"]{--bg:#241c30;--card:#332844;--ink:#f6ecff;--mute:#b9a9cf;--lav:#5b4682;--pink:#7a3f5c;--peach:#6b4a3a;--sh:0 6px 20px rgba(0,0,0,.35)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Baloo 2","Cairo",system-ui,sans-serif;min-height:100vh;background-image:radial-gradient(circle at 10% 0,var(--pink) 0,transparent 35%),radial-gradient(circle at 100% 20%,var(--lav) 0,transparent 40%)}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px 40px}
+h1,h2,h3{margin:.2em 0}
+.card{background:var(--card);border-radius:24px;box-shadow:var(--sh);padding:20px;animation:pop .4s ease}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.hero{text-align:center;padding:36px 20px}.hero .big{font-size:72px;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-10px) rotate(6deg)}}
+.btn{border:0;border-radius:999px;padding:12px 22px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;background:var(--lav);color:var(--ink);transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:scale(.95)}
+.btn.pri{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.bar{height:10px;border-radius:9px;background:var(--lav);overflow:hidden;margin:6px 0 14px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .4s}
+.meta{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.opt{position:relative;border:2px solid transparent;border-radius:18px;padding:14px 8px;background:var(--peach);color:var(--ink);font:inherit;font-family:"Cairo","Baloo 2",sans-serif;font-weight:700;font-size:16px;cursor:pointer;transition:all .2s;min-height:64px}
+.opt:hover{transform:translateY(-2px)}
+.opt.on{background:var(--pink);border-color:var(--acc2);transform:scale(1.04);animation:wiggle .35s}
+.opt.on::after{content:"✓";position:absolute;top:4px;inset-inline-end:8px;color:var(--acc2);font-size:14px}
+@keyframes wiggle{30%{transform:rotate(-4deg) scale(1.08)}60%{transform:rotate(3deg) scale(1.06)}}
+.opt.wide{grid-column:1/-1}
+input,textarea{width:100%;border:2px solid var(--lav);border-radius:14px;padding:11px 14px;font:inherit;font-family:"Cairo","Baloo 2",sans-serif;background:var(--card);color:var(--ink)}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:16px}
+.pill{display:inline-block;background:var(--lav);border-radius:999px;padding:4px 12px;margin:3px;font-family:"Cairo",sans-serif;font-weight:600}
+.sec{margin:14px 0;padding-bottom:10px;border-bottom:1px dashed var(--lav)}
+.title{background:linear-gradient(135deg,var(--lav),var(--pink));border-radius:20px;padding:18px;text-align:center;margin-bottom:12px}
+.fall{position:fixed;top:-40px;font-size:28px;pointer-events:none;animation:fall 3s linear forwards;z-index:9}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.top{display:flex;justify-content:space-between;align-items:center}
+@media print{body{background:#fff!important;color:#000}.noprint{display:none!important}.card{box-shadow:none}.fall{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script>
+"use strict";
+const { useState, useEffect, useReducer } = React;
+const CATS = [
+    { id: "choc", name: "Chocolate", emoji: "🍫", items: ["كيت كات", "كيندر بوينو", "جالاكسي", "سنيكرز", "تويكس", "كادبوري", "فيريرو روشيه", "مارس"] },
+    { id: "chips", name: "Chips & Crisps", emoji: "🍿", items: ["دوريتوس", "شيتوس", "شيبسي", "برينجلز", "تايجر", "ليز", "بيج شيبس", "بوب كورن"] },
+    { id: "bisc", name: "Biscuits & Cookies", emoji: "🍪", items: ["أوريو", "لواكر", "بسكويت دايجستف", "كوكيز", "بسكريم", "بسكويت ويفر", "بسكويت بالشوكولاتة", "بسكويت سادة"] },
+    { id: "orient", name: "Oriental Sweets", emoji: "🍮", items: ["بسبوسة", "كنافة", "بلح الشام", "زلابية", "قطايف", "بقلاوة", "جلاش", "أم علي"] },
+    { id: "west", name: "Western Desserts", emoji: "🍰", items: ["تشيز كيك", "براونيز", "دونات", "تيراميسو", "مولتن كيك", "ريد فيلفيت", "ماكرون", "كب كيك"] },
+    { id: "past", name: "Pastries & Baked Goods", emoji: "🥐", items: ["كرواسون", "سينابون", "باتيه", "دانش", "مافن", "وافل", "بان كيك", "فطير"] },
+    { id: "ice", name: "Ice Cream", emoji: "🍦", items: ["آيس كريم شوكولاتة", "آيس كريم فانيليا", "آيس كريم مانجا", "آيس كريم فراولة", "آيس كريم أوريو", "آيس كريم كراميل", "جيلاتو", "آيس كريم بستاشيو"] },
+    { id: "nuts", name: "Nuts", emoji: "🥜", items: ["لوز", "كاجو", "فستق", "بندق", "سوداني", "عين جمل", "لب سوري", "لب أبيض"] },
+    { id: "fruit", name: "Fruits", emoji: "🍓", items: ["فراولة", "مانجا", "عنب", "كريز", "بطيخ", "أناناس", "خوخ", "تفاح"] },
+    { id: "savory", name: "Savory Snacks", emoji: "🌶️", items: ["فشار", "ناتشوز", "مقرمشات بالجبنة", "بسكويت مالح", "كراكرز", "بريتزل", "ميني بيتزا", "أصابع الجبنة"] },
+];
+const TITLES = { choc: "Chocolate Dreamer", chips: "Crunch Queen", bisc: "Cookie Cutie", orient: "Sweet Oriental Princess", west: "Dessert Diva", past: "Bakery Sweetheart", ice: "Ice Cream Angel", nuts: "Nutty Little Squirrel", fruit: "Fruity Sunshine", savory: "Savory Star" };
+const BONUS = [
+    { q: "Sweet or salty?", opts: ["Sweet 🍭", "Salty 🧂", "Both! 😋"] },
+    { q: "Chocolate or fruity?", opts: ["Chocolate 🍫", "Fruity 🍓", "Both! 😋"] },
+    { q: "Crunchy or soft?", opts: ["Crunchy 🥨", "Soft 🧁", "Both! 😋"] },
+    { q: "Cold snacks or baked snacks?", opts: ["Cold 🍦", "Baked 🥐", "Both! 😋"] },
+    { q: "Favorite drink to have with snacks?" },
+    { q: "A snack you can never say no to?" },
+    { q: "A snack you dislike?" },
+    { q: "If someone wanted to surprise you with snacks, what would make you happiest?" },
+];
+const init = { step: 0, sel: {}, none: {}, cus: {}, bonus: BONUS.map(() => "") };
+const KEY = "snack-personality-v1";
+const load = () => { try {
+    const r = localStorage.getItem(KEY);
+    return r ? { ...init, ...JSON.parse(r) } : init;
+}
+catch {
+    return init;
+} };
+function reduce(s, a) {
+    switch (a.t) {
+        case "go": return { ...s, step: a.n };
+        case "tog": {
+            const cur = s.sel[a.c] || [];
+            const nx = cur.includes(a.i) ? cur.filter(x => x !== a.i) : [...cur, a.i];
+            return { ...s, sel: { ...s.sel, [a.c]: nx }, none: { ...s.none, [a.c]: false } };
+        }
+        case "none": {
+            const on = !s.none[a.c];
+            return { ...s, none: { ...s.none, [a.c]: on }, sel: on ? { ...s.sel, [a.c]: [] } : s.sel };
+        }
+        case "cus": return { ...s, cus: { ...s.cus, [a.c]: a.v }, none: a.v ? { ...s.none, [a.c]: false } : s.none };
+        case "b": return { ...s, bonus: s.bonus.map((x, i) => i === a.i ? a.v : x) };
+        case "reset": return init;
+    }
+}
+const customList = (s, c) => (s.cus[c] || "").split(/[,،]/).map(x => x.trim()).filter(Boolean);
+const counts = (s) => CATS.map(c => ({ c, n: (s.sel[c.id] || []).length + customList(s, c.id).length })).sort((a, b) => b.n - a.n);
+const titleOf = (s) => { const t = counts(s); if (!t[0] || t[0].n === 0)
+    return "Mystery Snacker ✨"; return `${TITLES[t[0].c.id]} ${t[0].c.emoji}`; };
+const toText = (s) => {
+    let o = `💗 My Snack Personality: ${titleOf(s)}\n\n`;
+    CATS.forEach(c => { const l = [...(s.sel[c.id] || []), ...customList(s, c.id)]; if (l.length)
+        o += `${c.emoji} ${c.name}: ${l.join("، ")}\n`;
+    else if (s.none[c.id])
+        o += `${c.emoji} ${c.name}: none of these\n`; });
+    o += "\n✨ Bonus round\n";
+    BONUS.forEach((b, i) => { if (s.bonus[i])
+        o += `• ${b.q} ${s.bonus[i]}\n`; });
+    return o;
+};
+function Progress({ n, total, label }) {
+    return (React.createElement("div", null,
+        React.createElement("div", { className: "meta" },
+            React.createElement("span", null, label),
+            React.createElement("span", null,
+                Math.round(n / total * 100),
+                "%")),
+        React.createElement("div", { className: "bar", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": total, "aria-valuenow": n },
+            React.createElement("i", { style: { width: `${n / total * 100}%` } }))));
+}
+function Nav({ onPrev, onNext, nextLabel = "Next →", skip }) {
+    return (React.createElement("div", { className: "nav" },
+        React.createElement("button", { className: "btn", onClick: onPrev }, "\u2190 Back"),
+        skip && React.createElement("button", { className: "btn", onClick: skip }, "Skip"),
+        React.createElement("button", { className: "btn pri", onClick: onNext }, nextLabel)));
+}
+function Snack({ label, on, onClick, wide }) {
+    return React.createElement("button", { className: "opt" + (on ? " on" : "") + (wide ? " wide" : ""), "aria-pressed": on, dir: "auto", onClick: onClick }, label);
+}
+function CategoryStep({ s, d, i }) {
+    const c = CATS[i];
+    const sel = s.sel[c.id] || [];
+    return (React.createElement("div", { className: "card", key: c.id },
+        React.createElement(Progress, { n: i + 1, total: 10, label: `Category ${i + 1} of 10` }),
+        React.createElement("h2", null,
+            c.emoji,
+            " ",
+            c.name),
+        React.createElement("div", { className: "meta" },
+            "Tap everything she loves \uD83D\uDC95 ",
+            sel.length > 0 && React.createElement("b", null,
+                sel.length,
+                " picked")),
+        React.createElement("div", { className: "grid" },
+            c.items.map(it => React.createElement(Snack, { key: it, label: it, on: sel.includes(it), onClick: () => d({ t: "tog", c: c.id, i: it }) })),
+            React.createElement(Snack, { wide: true, label: "\uD83D\uDE45\u200D\u2640\uFE0F None of these", on: !!s.none[c.id], onClick: () => d({ t: "none", c: c.id }) })),
+        React.createElement("label", { style: { fontSize: 14, color: "var(--mute)" }, htmlFor: "cus" }, "\u2728 Surprise me / something else (separate with commas)"),
+        React.createElement("input", { id: "cus", dir: "auto", value: s.cus[c.id] || "", placeholder: "Type your own favorite\u2026", onChange: e => d({ t: "cus", c: c.id, v: e.target.value }) }),
+        React.createElement(Nav, { onPrev: () => d({ t: "go", n: i }), onNext: () => d({ t: "go", n: i + 2 }), skip: () => d({ t: "go", n: i + 2 }), nextLabel: i === 9 ? "Bonus round →" : "Next →" })));
+}
+function BonusStep({ s, d }) {
+    const done = s.bonus.filter(Boolean).length;
+    return (React.createElement("div", { className: "card" },
+        React.createElement(Progress, { n: done, total: BONUS.length, label: "Bonus round \uD83C\uDF81" }),
+        BONUS.map((b, i) => (React.createElement("div", { className: "sec", key: i },
+            React.createElement("h3", { style: { fontSize: 17 } },
+                i + 1,
+                ". ",
+                b.q),
+            b.opts ? React.createElement("div", { className: "grid", style: { gridTemplateColumns: "repeat(3,1fr)" } }, b.opts.map(o => React.createElement(Snack, { key: o, label: o, on: s.bonus[i] === o, onClick: () => d({ t: "b", i, v: s.bonus[i] === o ? "" : o }) })))
+                : React.createElement("textarea", { rows: 2, dir: "auto", "aria-label": b.q, value: s.bonus[i], onChange: e => d({ t: "b", i, v: e.target.value }), placeholder: "Type here\u2026" })))),
+        React.createElement(Nav, { onPrev: () => d({ t: "go", n: 10 }), onNext: () => d({ t: "go", n: 12 }), nextLabel: "See my results \uD83D\uDC97" })));
+}
+function Confetti() {
+    const e = ["💗", "🍫", "🍓", "✨", "🍪", "🍦", "🍰", "🌸"];
+    return React.createElement(React.Fragment, null, Array.from({ length: 22 }).map((_, i) => React.createElement("span", { key: i, className: "fall", "aria-hidden": "true", style: { left: `${(i * 47) % 100}%`, animationDelay: `${(i % 8) * .2}s` } }, e[i % e.length])));
+}
+async function makePdf(s) {
+    try {
+        await Promise.all([document.fonts.load('700 24px Cairo'), document.fonts.load('500 24px Cairo')]);
+    }
+    catch { }
+    const W = 1240, H = 1754, M = 90;
+    const pages = [];
+    let ctx;
+    let y = 0;
+    const np = () => {
+        const cv = document.createElement("canvas");
+        cv.width = W;
+        cv.height = H;
+        ctx = cv.getContext("2d");
+        ctx.fillStyle = "#fff7ef";
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#ffc9dc";
+        ctx.fillRect(0, 0, W, 18);
+        pages.push(cv);
+        y = M;
+    };
+    const ar = (t) => /[\u0600-\u06FF]/.test(t);
+    const f = (sz, b) => { ctx.font = `${b ? 700 : 500} ${sz}px Cairo,"Baloo 2",system-ui,sans-serif`; };
+    const text = (t, sz, b = false, col = "#3b2f4a", center = false) => {
+        f(sz, b);
+        const words = t.split(" ");
+        let line = "";
+        const lines = [];
+        words.forEach(w => { const n = line ? line + " " + w : w; if (ctx.measureText(n).width > W - 2 * M && line) {
+            lines.push(line);
+            line = w;
+        }
+        else
+            line = n; });
+        lines.push(line);
+        lines.forEach(l => {
+            if (y + sz * 1.5 > H - M) {
+                np();
+                f(sz, b);
+            }
+            const rtl = ar(l);
+            ctx.direction = rtl ? "rtl" : "ltr";
+            ctx.fillStyle = col;
+            ctx.textAlign = center ? "center" : rtl ? "right" : "left";
+            ctx.fillText(l, center ? W / 2 : rtl ? W - M : M, y + sz);
+            y += sz * 1.5;
+        });
+    };
+    const pills = (items, bg) => {
+        f(30, true);
+        let x = M;
+        const h = 56;
+        y += 6;
+        items.forEach(it => {
+            const w = ctx.measureText(it).width + 40;
+            if (x + w > W - M) {
+                x = M;
+                y += h + 12;
+            }
+            if (y + h > H - M) {
+                np();
+                f(30, true);
+                x = M;
+            }
+            ctx.fillStyle = bg;
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, h, 28);
+            ctx.fill();
+            ctx.fillStyle = "#3b2f4a";
+            ctx.textAlign = "center";
+            ctx.direction = ar(it) ? "rtl" : "ltr";
+            ctx.fillText(it, x + w / 2, y + 38);
+            x += w + 12;
+        });
+        y += h + 18;
+    };
+    np();
+    text("My Snack Personality 💗", 40, false, "#8a7d99", true);
+    y += 6;
+    text(titleOf(s), 72, true, "#b78ae8", true);
+    y += 24;
+    const top = counts(s).filter(x => x.n > 0).slice(0, 3);
+    if (top.length) {
+        text("Most loved categories", 38, true);
+        pills(top.map(t => `${t.c.emoji} ${t.c.name} · ${t.n}`), "#d9c9f5");
+    }
+    y += 10;
+    text("Her picks", 38, true);
+    CATS.forEach(c => {
+        const l = s.sel[c.id] || [], cu = customList(s, c.id);
+        if (!l.length && !cu.length && !s.none[c.id])
+            return;
+        if (y + 160 > H - M)
+            np();
+        text(`${c.emoji} ${c.name}`, 32, true, "#ff6f9f");
+        if (s.none[c.id])
+            text("None of these", 28, false, "#8a7d99");
+        else
+            pills([...l, ...cu.map(x => "✨ " + x)], "#ffdcc2");
+    });
+    y += 10;
+    if (y + 200 > H - M)
+        np();
+    text("Bonus answers", 38, true);
+    BONUS.forEach((b, i) => { if (!s.bonus[i])
+        return; text(b.q, 26, false, "#8a7d99"); text(s.bonus[i], 32, true); y += 6; });
+    y += 20;
+    text("Now I know exactly what to get you next time! 🥹💗", 40, true, "#b78ae8", true);
+    const enc = new TextEncoder();
+    const parts = [];
+    const offs = [];
+    let len = 0;
+    const push = (x) => { const b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); len += b.length; };
+    const obj = (n, head, stream) => { offs[n] = len; push(`${n} 0 obj\n${head}`); if (stream) {
+        push("\nstream\n");
+        push(stream);
+        push("\nendstream");
+    } push("\nendobj\n"); };
+    push("%PDF-1.4\n");
+    obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+    obj(2, `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${5 + 3 * i} 0 R`).join(" ")}] >>`);
+    pages.forEach((cv, i) => {
+        const bin = atob(cv.toDataURL("image/jpeg", 0.92).split(",")[1]);
+        const bytes = new Uint8Array(bin.length);
+        for (let k = 0; k < bin.length; k++)
+            bytes[k] = bin.charCodeAt(k);
+        obj(3 + 3 * i, `<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>`, bytes);
+        const c = enc.encode("q 595 0 0 842 0 0 cm /Im0 Do Q");
+        obj(4 + 3 * i, `<< /Length ${c.length} >>`, c);
+        obj(5 + 3 * i, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 ${3 + 3 * i} 0 R >> >> /Contents ${4 + 3 * i} 0 R >>`);
+    });
+    const n = 3 + 3 * pages.length;
+    const xr = len;
+    push(`xref\n0 ${n}\n0000000000 65535 f \n` + offs.slice(1, n).map(o => String(o).padStart(10, "0") + " 00000 n \n").join(""));
+    push(`trailer\n<< /Size ${n} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+    return new Blob(parts, { type: "application/pdf" });
+}
+async function downloadPdf(s) {
+    const blob = await makePdf(s);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "snack-personality.pdf";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+}
+function Results({ s, d }) {
+    const [copied, setCopied] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const top = counts(s).filter(x => x.n > 0).slice(0, 3);
+    const copy = async () => {
+        const t = toText(s);
+        try {
+            await navigator.clipboard.writeText(t);
+        }
+        catch {
+            const a = document.createElement("textarea");
+            a.value = t;
+            document.body.appendChild(a);
+            a.select();
+            try {
+                document.execCommand("copy");
+            }
+            catch { }
+            a.remove();
+        }
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+    };
+    return (React.createElement("div", { className: "card" },
+        React.createElement(Confetti, null),
+        React.createElement("div", { className: "title" },
+            React.createElement("div", { style: { fontSize: 14, color: "var(--mute)" } }, "Your snack personality is"),
+            React.createElement("h1", null, titleOf(s))),
+        top.length > 0 && React.createElement("div", { className: "sec" },
+            React.createElement("h3", null, "\uD83D\uDC96 Most loved categories"),
+            top.map(t => React.createElement("span", { className: "pill", key: t.c.id },
+                t.c.emoji,
+                " ",
+                t.c.name,
+                " \u00B7 ",
+                t.n))),
+        React.createElement("div", { className: "sec" },
+            React.createElement("h3", null, "\uD83C\uDF6C Her picks"),
+            CATS.map(c => {
+                const l = s.sel[c.id] || [];
+                const cu = customList(s, c.id);
+                if (!l.length && !cu.length && !s.none[c.id])
+                    return null;
+                return React.createElement("div", { key: c.id, style: { margin: "8px 0" } },
+                    React.createElement("b", null,
+                        c.emoji,
+                        " ",
+                        c.name),
+                    React.createElement("div", null, s.none[c.id] ? React.createElement("span", { style: { color: "var(--mute)" } }, "None of these") : React.createElement(React.Fragment, null,
+                        l.map(x => React.createElement("span", { className: "pill", dir: "auto", key: x }, x)),
+                        cu.map(x => React.createElement("span", { className: "pill", dir: "auto", style: { background: "var(--peach)" }, key: x },
+                            "\u2728 ",
+                            x)))));
+            }),
+            CATS.every(c => !(s.sel[c.id] || []).length && !customList(s, c.id).length && !s.none[c.id]) && React.createElement("p", { style: { color: "var(--mute)" } }, "No picks yet \u2014 tap Edit to add some!")),
+        React.createElement("div", { className: "sec" },
+            React.createElement("h3", null, "\uD83C\uDF81 Bonus answers"),
+            BONUS.map((b, i) => s.bonus[i] && React.createElement("p", { key: i, style: { margin: "6px 0" } },
+                React.createElement("span", { style: { color: "var(--mute)" } }, b.q),
+                React.createElement("br", null),
+                React.createElement("b", { dir: "auto" }, s.bonus[i])))),
+        React.createElement("h2", { style: { textAlign: "center", marginTop: 20 } }, "Now I know exactly what to get you next time! \uD83E\uDD79\uD83D\uDC97"),
+        React.createElement("div", { className: "row noprint" },
+            React.createElement("button", { className: "btn", onClick: () => d({ t: "go", n: 1 }) }, "\u270F\uFE0F Edit answers"),
+            React.createElement("button", { className: "btn", onClick: copy }, copied ? "Copied ✓" : "📋 Copy as text"),
+            React.createElement("button", { className: "btn pri", disabled: busy, onClick: async () => { setBusy(true); try {
+                    await downloadPdf(s);
+                }
+                catch {
+                    window.print();
+                } setBusy(false); } }, busy ? "Making PDF…" : "📄 Download PDF"),
+            React.createElement("button", { className: "btn", onClick: () => d({ t: "reset" }) }, "\uD83D\uDD04 Restart")),
+        React.createElement("p", { className: "noprint", style: { fontSize: 12, color: "var(--mute)" } }, "The PDF downloads to your device. If nothing happens inside a preview window, open the page in your browser directly.")));
+}
+function App() {
+    const [s, d] = useReducer(reduce, undefined, load);
+    const [ask, setAsk] = useState(false);
+    useEffect(() => { try {
+        localStorage.setItem(KEY, JSON.stringify(s));
+    }
+    catch { } }, [s]);
+    useEffect(() => { window.scrollTo({ top: 0, behavior: "smooth" }); }, [s.step]);
+    // window.print / confirm are inert in some hosts: fall back gracefully
+    const dd = (a) => { if (a.t === "reset") {
+        setAsk(true);
+        return;
+    } d(a); };
+    const st = s.step;
+    return (React.createElement("main", { className: "wrap" },
+        st === 0 && React.createElement("div", { className: "card hero" },
+            React.createElement("div", { className: "big" }, "\uD83C\uDF53"),
+            React.createElement("h1", null, "Let's discover your snack personality! \uD83D\uDC97"),
+            React.createElement("p", { style: { color: "var(--mute)" } }, "10 tiny snack rounds + a bonus round. No wrong answers, only yummy ones."),
+            React.createElement("button", { className: "btn pri", onClick: () => d({ t: "go", n: 1 }) }, Object.keys(s.sel).length ? "Continue ✨" : "Start ✨")),
+        st >= 1 && st <= 10 && React.createElement(CategoryStep, { s: s, d: dd, i: st - 1 }),
+        st === 11 && React.createElement(BonusStep, { s: s, d: dd }),
+        st === 12 && React.createElement(Results, { s: s, d: dd }),
+        ask && React.createElement("div", { className: "card", role: "alertdialog", style: { marginTop: 14 } },
+            React.createElement("b", null, "Start over and clear all answers?"),
+            React.createElement("div", { className: "row" },
+                React.createElement("button", { className: "btn pri", onClick: () => { d({ t: "reset" }); setAsk(false); } }, "Yes, restart"),
+                React.createElement("button", { className: "btn", onClick: () => setAsk(false) }, "Cancel")))));
+}
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App, null));
+
+</script>
+</body>
+</html>
